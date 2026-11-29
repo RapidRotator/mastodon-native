@@ -4,6 +4,12 @@
  *   - "home"    -> home timeline (load_timeline / timeline_loaded)
  *   - "profile" -> user's toots (load_profile_statuses / profile_statuses_loaded)
  * Supports pull-to-refresh, infinite scroll, and per-toot actions.
+ *
+ * The home timeline opens where the user left off (per account): the
+ * position is saved when scrolling stops, and on opening the toots around
+ * it are loaded. Missed toots are above; scrolling up (or pulling down)
+ * loads the next newer batch without moving the view, so they can be read
+ * in order. Tapping Home again jumps to the newest toots.
  */
 import QtQuick 2.7
 import Ubuntu.Components 1.3
@@ -20,8 +26,37 @@ Item {
     property string oldestId: ""
     property bool loading: false
     property bool showComposeButton: mode === "home"
+    // Home only: there are toots newer than the topmost loaded one
+    property bool hasNewer: false
+    // True while the view is being positioned at the saved reading
+    // position: scroll-triggered loading and saving are paused meanwhile.
+    property bool restoring: false
+    // Set once the active account is about to change: from then on this
+    // view must not save a position (it would go to the next account).
+    property bool frozen: false
 
-    Component.onCompleted: refresh()
+    Component.onCompleted: {
+        if (mode === "home") resume();
+        else refresh();
+    }
+
+    // Load the home timeline at the saved reading position
+    function resume() {
+        if (loading) return;
+        loading = true;
+        Qt.callLater(function () { loadTimeout.restart(); });
+        emptyLabel.visible = false;
+        oldestId = "";
+        root.callPython("resume_timeline", []);
+    }
+
+    // Load the toots right above the topmost one (catching up)
+    function loadNewer() {
+        if (loading || mode !== "home" || tootModel.count === 0) return;
+        loading = true;
+        Qt.callLater(function () { loadTimeout.restart(); });
+        root.callPython("load_timeline_newer", [tootModel.get(0).tootId]);
+    }
 
     // Safety timeout: if a load doesn't respond within 15s, release the
     // "refresh" indicator so it doesn't get stuck covering the feed.
@@ -42,6 +77,7 @@ Item {
         Qt.callLater(function () { loadTimeout.restart(); });
         emptyLabel.visible = false;
         oldestId = "";
+        hasNewer = false;
         if (mode === "home") {
             root.callPython("load_timeline", []);
         } else if (mode === "profile") {
@@ -69,7 +105,12 @@ Item {
 
     // Scrolls the feed to the top with a smooth animation.
     // Does nothing if already at the top (avoids annoying jumps).
+    // If newer toots haven't been loaded yet, jumps to the newest ones.
     function scrollToTop() {
+        if (hasNewer) {
+            refresh();
+            return;
+        }
         if (listView.contentY > listView.originY + units.gu(1)) {
             listView.positionViewAtBeginning();
         }
@@ -188,6 +229,125 @@ Item {
         }
     }
 
+    // --- Reading position (home timeline) ------------------------------
+    // Ids are strings: numeric on Mastodon, fixed-length sortable elsewhere
+    function isOlder(a, b) {
+        if (a.length !== b.length) return a.length < b.length;
+        return a < b;
+    }
+
+    // The entry at the top of the screen, and how many pixels of it are
+    // scrolled out of view.
+    function topEntry() {
+        var y = listView.contentY + 1;
+        var index = listView.indexAt(listView.width / 2, y);
+        var item = listView.contentItem.childAt(listView.width / 2, y);
+        if (index < 0 || !item) return null;
+        return { "index": index, "offset": Math.max(0, listView.contentY - item.y) };
+    }
+
+    // Put entry `index` at the top, with `offset` pixels of it scrolled away
+    function showAt(index, offset) {
+        listView.positionViewAtIndex(index, ListView.Beginning);
+        listView.contentY += offset;
+        listView.returnToBounds();
+    }
+
+    function savePosition() {
+        if (mode !== "home" || restoring || frozen || tootModel.count < 2) return;
+        var top = topEntry();
+        if (!top) return;
+        var below = top.index + 1 < tootModel.count
+                    ? tootModel.get(top.index + 1).tootId : "";
+        root.callPython("save_timeline_position",
+                        [tootModel.get(top.index).tootId, below, Math.round(top.offset)]);
+    }
+
+    // Saves a moment after scrolling stops, not on every movement
+    Timer {
+        id: savePositionTimer
+        interval: 1000
+        onTriggered: timelineView.savePosition()
+    }
+
+    // Positioning runs twice: delegates above the anchor only get their real
+    // height once created, which can shift the view slightly the first time.
+    property int restoreIndex: -1
+    property int restoreOffset: 0
+    property int restorePasses: 0
+    Timer {
+        id: restoreTimer
+        interval: 60
+        onTriggered: {
+            timelineView.showAt(timelineView.restoreIndex, timelineView.restoreOffset);
+            timelineView.restorePasses--;
+            if (timelineView.restorePasses > 0) restoreTimer.restart();
+            else timelineView.restoring = false;
+        }
+    }
+
+    function restoreTo(index, offset) {
+        restoring = true;
+        restoreIndex = index;
+        restoreOffset = offset;
+        restorePasses = 2;
+        showAt(index, offset);
+        Qt.callLater(function () { restoreTimer.restart(); });
+    }
+
+    function fillResumed(toots, anchorId, offset, newer) {
+        loading = false;
+        Qt.callLater(function () { loadTimeout.stop(); });
+        tootModel.clear();
+        if (toots.length === 0) {
+            // Nothing around the saved position: show the newest toots
+            refresh();
+            return;
+        }
+        var items = [];
+        var index = -1;
+        for (var i = 0; i < toots.length; i++) {
+            items.push(toModelItem(toots[i]));
+            var id = "" + toots[i].id;
+            // The anchor itself, or (if it was deleted) the first older entry
+            if (index === -1 && (id === anchorId || isOlder(id, anchorId))) {
+                index = i;
+                if (id !== anchorId) offset = 0;
+            }
+        }
+        tootModel.append(items);
+        oldestId = "" + toots[toots.length - 1].id;
+        hasNewer = newer;
+        emptyLabel.visible = false;
+        if (index === -1) index = items.length - 1;
+        restoreTo(index, offset);
+    }
+
+    function fillNewer(toots, more) {
+        loading = false;
+        Qt.callLater(function () { loadTimeout.stop(); });
+        if (toots.length === 0) {
+            // Empty with "more": the request failed (offline), try later
+            if (!more) hasNewer = false;
+            return;
+        }
+        hasNewer = more;
+        var known = {};
+        for (var k = 0; k < Math.min(tootModel.count, toots.length + 5); k++) {
+            known[tootModel.get(k).tootId] = true;
+        }
+        var top = topEntry();
+        var n = 0;
+        for (var i = 0; i < toots.length; i++) {
+            if (known["" + toots[i].id]) continue;
+            tootModel.insert(n, toModelItem(toots[i]));
+            n++;
+        }
+        // Keep the toot the user is reading where it was: the new ones go
+        // above it, to be read by scrolling up.
+        if (n > 0 && top) restoreTo(top.index + n, top.offset);
+    }
+
     ListModel {
         id: tootModel
     }
@@ -210,9 +370,15 @@ Item {
         // on top, so the content never shifts.
         property real pullThreshold: units.gu(8)
 
+        // In the home timeline, pulling down loads the toots above the
+        // topmost one, without losing the reading position.
         onDragEnded: {
             if (contentY < originY - pullThreshold && !timelineView.loading) {
-                timelineView.refresh();
+                if (timelineView.mode === "home" && tootModel.count > 0) {
+                    timelineView.loadNewer();
+                } else {
+                    timelineView.refresh();
+                }
             }
         }
 
@@ -220,6 +386,13 @@ Item {
         // remain, not when hitting the bottom. That way scrolling
         // almost never stalls to wait.
         onContentYChanged: {
+            if (timelineView.restoring) return;
+            // Same for newer toots when scrolling up through missed ones
+            if (timelineView.hasNewer && !timelineView.loading && !root.offline
+                    && contentY < originY + height * 2) {
+                timelineView.loadNewer();
+                return;
+            }
             if (!timelineView.loading && timelineView.oldestId !== ""
                     && contentHeight > height
                     && contentY + height > originY + contentHeight - height * 2) {
@@ -231,6 +404,7 @@ Item {
             if (atYEnd && !timelineView.loading) {
                 timelineView.loadMore();
             }
+            if (timelineView.mode === "home") savePositionTimer.restart();
         }
 
         delegate: TootDelegate {
@@ -508,6 +682,24 @@ Item {
             }
         }
 
+        onTimelineResumed: {
+            if (timelineView.mode === "home") {
+                timelineView.fillResumed(toots, anchorId, offset, hasNewer);
+            }
+        }
+
+        onTimelineNewer: {
+            if (timelineView.mode === "home") {
+                timelineView.fillNewer(toots, hasMore);
+            }
+        }
+
+        onSaveState: {
+            savePositionTimer.stop();
+            timelineView.savePosition();
+            if (accountChanging) timelineView.frozen = true;
+        }
+
         onProfileStatusesReady: {
             if (timelineView.mode === "profile") {
                 timelineView.fillModel(toots, isPagination);
@@ -544,6 +736,8 @@ Item {
 
         onTootPosted: {
             if (timelineView.mode !== "home") return;
+            // With unread toots above, the new one shows up when catching up
+            if (timelineView.hasNewer) return;
             tootModel.insert(0, timelineView.toModelItem(status));
             emptyLabel.visible = false;
             listView.positionViewAtBeginning();
@@ -632,6 +826,18 @@ Item {
     }
 
     property string pendingMentionUrl: ""
+
+    // Save the reading position when the app goes to the background (it
+    // may be closed from there without any further notice).
+    Connections {
+        target: Qt.application
+        onStateChanged: {
+            if (Qt.application.state !== Qt.ApplicationActive) {
+                savePositionTimer.stop();
+                timelineView.savePosition();
+            }
+        }
+    }
 
     // --- Utilities --------------------------------------------------------
     // Extracts the attachments. We store in parallel:

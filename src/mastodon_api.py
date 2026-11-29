@@ -163,15 +163,20 @@ def verify_credentials(instance, access_token):
     return {"error": body.get("error", "Invalid token (HTTP %s)" % status)}
 
 
-def get_home_timeline(instance, access_token, limit=20, max_id=None):
+def get_home_timeline(instance, access_token, limit=20, max_id=None, min_id=None):
     """
     Fetches the authenticated user's home timeline.
+    max_id: only toots older than this id.
+    min_id: only the toots immediately newer than this id (the page right
+            above it, not the newest ones), to fill in what was missed.
     Returns a list of statuses (toots), or a dict {"error": ...}.
     """
     instance = _normalize_instance(instance)
     params = {"limit": limit}
     if max_id:
         params["max_id"] = max_id
+    if min_id:
+        params["min_id"] = min_id
     url = "https://%s/api/v1/timelines/home?%s" % (
         instance, urllib.parse.urlencode(params))
     headers = {"Authorization": "Bearer %s" % access_token}

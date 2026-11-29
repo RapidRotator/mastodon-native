@@ -68,6 +68,8 @@ _ACCOUNT_FIELDS = (
     # Account data (to show the profile while offline)
     "account_data",
     "translation_enabled",
+    # Where the user left off in the home timeline (see save_timeline_position)
+    "timeline_position",
 )
 
 
@@ -397,6 +399,54 @@ def finish_login(code):
     _run_async(task)
 
 
+def _sort_newest_first(toots):
+    """
+    Sort timeline entries newest first. Ids are strings: numeric on Mastodon
+    (a longer id is a larger number) and fixed-length sortable strings on
+    other server software, so (length, text) orders both correctly.
+    """
+    return sorted(toots, key=lambda t: (len(str(t.get("id", ""))),
+                                        str(t.get("id", ""))),
+                  reverse=True)
+
+
+def _timeline_failed(message):
+    """
+    Common handling when loading the home timeline fails for a reason other
+    than the network. Returns True if it was handled.
+    """
+    # Token no longer valid? Then the user must log in again.
+    if _is_token_error(message):
+        _token_expired()
+        return True
+    pyotherside.send("error", message)
+    return True
+
+
+def _timeline_online(toots):
+    """
+    Bookkeeping after the timeline loaded from the server: store it for
+    offline use, queue its media for download and refresh account data.
+    Returns the toots with already-cached media pointing to local files.
+    """
+    # Loaded successfully: we are online
+    pyotherside.send("offline_mode", False)
+    store.save_timeline(toots)
+    # Queue images and videos for background download so they are
+    # available the next time there is no network.
+    del _media_queue[:]
+    _media_queue.extend(_collect_media_urls(toots))
+    pyotherside.send("media_cache_progress", len(_media_queue))
+    # We know we are online: take the chance to refresh the account
+    if not _state.get("account_data"):
+        refresh_account()
+    if _state.get("translation_enabled") is None:
+        check_translation_support()
+    # Whatever is already cached is shown from disk: it loads instantly
+    # and doesn't waste data downloading the same thing again.
+    return _localize_media(toots)
+
+
 def load_timeline(max_id=None):
     """
     Load the home timeline. Emits 'timeline_loaded' with the list of toots,
@@ -426,31 +476,118 @@ def load_timeline(max_id=None):
                     pyotherside.send("offline_mode", True)
                     pyotherside.send("timeline_loaded", cached, False)
                     return
-            # Token no longer valid? Then the user must log in again.
-            if _is_token_error(result["error"]):
-                _token_expired()
-                return
-            pyotherside.send("error", result["error"])
+            _timeline_failed(result["error"])
             return
-        # Loaded successfully: we are online
-        pyotherside.send("offline_mode", False)
-        # Only store the first page (the most recent timeline)
-        if not max_id:
-            store.save_timeline(result)
-            # Queue images and videos for background download so they are
-            # available the next time there is no network.
-            del _media_queue[:]
-            _media_queue.extend(_collect_media_urls(result))
-            pyotherside.send("media_cache_progress", len(_media_queue))
-            # We know we are online: take the chance to refresh the account
-            if not _state.get("account_data"):
-                refresh_account()
-            if _state.get("translation_enabled") is None:
-                check_translation_support()
-        # Whatever is already cached is shown from disk: it loads instantly
-        # and doesn't waste data downloading the same thing again.
-        result = _localize_media(result)
+        if max_id:
+            pyotherside.send("offline_mode", False)
+            result = _localize_media(result)
+        else:
+            # Only the first page is stored (the most recent timeline)
+            result = _timeline_online(result)
         pyotherside.send("timeline_loaded", result, bool(max_id))
+    _run_async(task)
+
+
+# --- Reading position in the home timeline -----------------------------------
+
+def save_timeline_position(entry_id, below_id, offset):
+    """
+    Remember where the user is in the home timeline, for the active account:
+    the entry at the top of the screen, the entry right below it, and how
+    many pixels of the top entry are scrolled out of view. QML calls this
+    when scrolling stops and when the app goes to the background.
+    """
+    if not _state.get("access_token") or not entry_id:
+        return
+    try:
+        offset = max(0, int(offset))
+    except (TypeError, ValueError):
+        offset = 0
+    pos = {"id": str(entry_id), "below_id": str(below_id or ""), "offset": offset}
+    if _state.get("timeline_position") != pos:
+        _state["timeline_position"] = pos
+        _save_session()
+
+
+def resume_timeline():
+    """
+    Load the home timeline around where the user left off (see
+    save_timeline_position), so missed toots are above and can be read in
+    order by scrolling up. Emits 'timeline_resumed' with
+    (toots, anchor_id, offset, has_newer); has_newer means there are even
+    newer toots than the ones loaded (see load_timeline_newer).
+    Without a saved position it behaves like load_timeline().
+    """
+    def task():
+        _resume_task()
+    _run_async(task)
+
+
+def _resume_task():
+    pos = _state.get("timeline_position")
+    pos = pos if isinstance(pos, dict) else {}
+    anchor, below = pos.get("id"), pos.get("below_id")
+    offset = pos.get("offset") or 0
+    if not anchor or not below:
+        load_timeline()
+        return
+    inst, tok = _state["instance"], _state["access_token"]
+
+    # The toots right above the one below the anchor: that is the anchor
+    # itself plus the newer ones the user hasn't seen yet.
+    newer = api.get_home_timeline(inst, tok, limit=PAGE_SIZE, min_id=below)
+    if isinstance(newer, dict) and "error" in newer:
+        if _is_network_error(newer["error"]):
+            cached = store.load_timeline()
+            pyotherside.send("log",
+                             "resume_timeline: offline, cache has %d toots"
+                             % len(cached))
+            if cached:
+                pyotherside.send("offline_mode", True)
+                pyotherside.send("timeline_resumed", _localize_media(cached),
+                                 str(anchor), offset, False)
+                return
+        _timeline_failed(newer["error"])
+        return
+    # And the ones below it, so there is something to scroll down to
+    older = api.get_home_timeline(inst, tok, limit=PAGE_SIZE, max_id=anchor)
+    if isinstance(older, dict):
+        older = []  # the older page loads again when scrolling down
+
+    has_newer = len(newer) >= PAGE_SIZE
+    seen, toots = set(), []
+    for t in _sort_newest_first(newer) + _sort_newest_first(older):
+        tid = str(t.get("id"))
+        if tid not in seen:
+            seen.add(tid)
+            toots.append(t)
+    toots = _timeline_online(toots)
+    pyotherside.send("timeline_resumed", toots, str(anchor), offset, has_newer)
+
+
+def load_timeline_newer(min_id):
+    """
+    Load the toots immediately newer than min_id (the topmost one loaded),
+    to catch up from where the user left off. Emits 'timeline_newer' with
+    (toots, has_more); has_more is False once the newest toot is reached.
+    """
+    def task():
+        result = api.get_home_timeline(
+            _state["instance"], _state["access_token"],
+            limit=PAGE_SIZE, min_id=min_id)
+        if isinstance(result, dict) and "error" in result:
+            if _is_network_error(result["error"]):
+                pyotherside.send("offline_mode", True)
+                pyotherside.send("timeline_newer", [], True)
+                return
+            _timeline_failed(result["error"])
+            return
+        pyotherside.send("offline_mode", False)
+        result = _sort_newest_first(result)
+        _media_queue.extend(_collect_media_urls(result))
+        pyotherside.send("media_cache_progress", len(_media_queue))
+        pyotherside.send("timeline_newer", _localize_media(result),
+                         len(result) >= PAGE_SIZE)
     _run_async(task)
 
 
@@ -1032,9 +1169,10 @@ def sync_pending():
         finally:
             _syncing[0] = False
 
-        # If anything was sent, refresh the timeline to reflect it
+        # If anything was sent, reload the timeline to reflect it (at the
+        # user's reading position, not at the newest toots)
         if sent > 0:
-            load_timeline()
+            _resume_task()
     _run_async(task)
 
 

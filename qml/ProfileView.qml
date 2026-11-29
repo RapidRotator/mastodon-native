@@ -120,7 +120,10 @@ Item {
 
                     Button {
                         text: i18n.tr("Log out")
-                        onClicked: root.callPython("logout", [])
+                        onClicked: {
+                            root.saveState(true);
+                            root.callPython("logout", []);
+                        }
                     }
                 }
             }

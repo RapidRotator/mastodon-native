@@ -17,7 +17,9 @@ import hashlib
 import json
 import os
 
-MAX_CACHED_TOOTS = 40
+# Two pages: when resuming at the reading position, the toots above and
+# below it are stored together.
+MAX_CACHED_TOOTS = 80
 # Media cache limits (in bytes)
 MAX_MEDIA_CACHE = 60 * 1024 * 1024      # 60 MB in total
 MAX_VIDEO_SIZE = 25 * 1024 * 1024       # don't cache videos larger than 25 MB

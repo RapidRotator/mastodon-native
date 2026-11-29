@@ -172,6 +172,16 @@ MainView {
                 root.timelineReady(toots, isPagination);
             });
 
+            // Home timeline loaded around the saved reading position
+            listen("timeline_resumed", function (toots, anchorId, offset, hasNewer) {
+                root.timelineResumed(toots, anchorId, offset, hasNewer);
+            });
+
+            // Toots newer than the topmost loaded one (catching up)
+            listen("timeline_newer", function (toots, hasMore) {
+                root.timelineNewer(toots, hasMore);
+            });
+
             listen("notifications_loaded", function (notifications, isPagination) {
                 root.notificationsReady(notifications, isPagination);
             });
@@ -324,6 +334,12 @@ MainView {
     // Global signals pages can listen to
     signal authorizeUrlReady(string url)
     signal timelineReady(var toots, bool isPagination)
+    signal timelineResumed(var toots, string anchorId, int offset, bool hasNewer)
+    signal timelineNewer(var toots, bool hasMore)
+    // Asks views to store their state (the reading position) now.
+    // accountChanging: the active account is about to change, so they must
+    // not save again.
+    signal saveState(bool accountChanging)
     signal notificationsReady(var notifications, bool isPagination)
     signal profileStatusesReady(var toots, bool isPagination)
     signal searchResultsReady(var results)
@@ -385,10 +401,15 @@ MainView {
     // Log in with another account on top of the current one; going back
     // from the login page returns to where the user was.
     function addAccount() {
+        // Not final: the user may come back without logging in
+        root.saveState(false);
         pageStack.push(Qt.resolvedUrl("LoginPage.qml"), { addingAccount: true });
     }
 
     function switchAccount(uid) {
+        // Saved before the switch reaches Python, so the position is
+        // stored on the account it belongs to
+        root.saveState(true);
         root.callPython("switch_account", [uid]);
     }
 

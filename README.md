@@ -8,6 +8,7 @@ Unlike WebView-based clients, this app talks directly to the **Mastodon REST API
 
 - OAuth login
 - Home timeline with infinite scroll and pull-to-refresh
+- Opens where you left off (per account): missed posts are above, and load in batches as you scroll up, so you can read them in order. Tap Home again to jump to the newest posts
 - Posting toots and replies
 - Favourites and boosts
 - Search for people, hashtags and toots

@@ -9,6 +9,7 @@ Page {
     id: imageViewer
 
     property string imageUrl: ""
+    property real zoom: 1.0
 
     header: PageHeader {
         id: pageHeader
@@ -35,8 +36,8 @@ Page {
 
         Item {
             id: imageContainer
-            width: Math.max(flick.width, fullImage.width * fullImage.scale)
-            height: Math.max(flick.height, fullImage.height * fullImage.scale)
+            width: flick.width * imageViewer.zoom
+            height: flick.height * imageViewer.zoom
 
             Image {
                 id: fullImage
@@ -45,14 +46,30 @@ Page {
                 fillMode: Image.PreserveAspectFit
                 width: flick.width
                 height: flick.height
+                scale: imageViewer.zoom
                 asynchronous: true
+            }
 
-                // Pinch-to-zoom
-                PinchArea {
-                    anchors.fill: parent
-                    pinch.target: fullImage
-                    pinch.minimumScale: 1.0
-                    pinch.maximumScale: 4.0
+            // Keep the image point under the pinch center in place while zooming.
+            PinchArea {
+                anchors.fill: parent
+                property real startZoom: 1.0
+                property point previousCenter
+
+                onPinchStarted: {
+                    startZoom = imageViewer.zoom;
+                    previousCenter = mapToItem(flick, pinch.center.x, pinch.center.y);
+                }
+                onPinchUpdated: {
+                    var center = mapToItem(flick, pinch.center.x, pinch.center.y);
+                    var newZoom = Math.max(1.0, Math.min(4.0, startZoom * pinch.scale));
+                    var ratio = newZoom / imageViewer.zoom;
+                    var x = (flick.contentX + previousCenter.x) * ratio - center.x;
+                    var y = (flick.contentY + previousCenter.y) * ratio - center.y;
+                    imageViewer.zoom = newZoom;
+                    flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, x));
+                    flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, y));
+                    previousCenter = center;
                 }
             }
         }

@@ -332,3 +332,24 @@ msgstr "No se pudo leer el código de autorización. Intenta de nuevo."
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "Algunos archivos no son imágenes compatibles (JPG, PNG, GIF o WebP) y se omitieron."
+
+msgid "Quote post"
+msgstr "Citar toot"
+
+msgid "%1 quoted your toot"
+msgstr "%1 citó tu toot"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1 editó un toot que citaste"
+
+msgid "Only followers can quote this post."
+msgstr "Solo los seguidores pueden citar este toot."
+
+msgid "You can't quote this post."
+msgstr "No puedes citar este toot."
+
+msgid "Waiting for the author to approve this quote."
+msgstr "Esperando a que el autor apruebe esta cita."
+
+msgid "The quoted post isn't available."
+msgstr "El toot citado no está disponible."

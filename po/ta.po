@@ -332,3 +332,24 @@ msgstr "அங்கீகாரக் குறியீட்டைப் ப�
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "சில கோப்புகள் ஆதரிக்கப்படும் படங்கள் அல்ல (JPG, PNG, GIF அல்லது WebP), அவை தவிர்க்கப்பட்டன."
+
+msgid "Quote post"
+msgstr "இடுகையை மேற்கோள் காட்டு"
+
+msgid "%1 quoted your toot"
+msgstr "%1 உங்கள் இடுகையை மேற்கோள் காட்டினார்"
+
+msgid "%1 edited a post you quoted"
+msgstr "நீங்கள் மேற்கோள் காட்டிய இடுகையை %1 திருத்தினார்"
+
+msgid "Only followers can quote this post."
+msgstr "பின்தொடர்பவர்கள் மட்டுமே இந்த இடுகையை மேற்கோள் காட்ட முடியும்."
+
+msgid "You can't quote this post."
+msgstr "இந்த இடுகையை நீங்கள் மேற்கோள் காட்ட முடியாது."
+
+msgid "Waiting for the author to approve this quote."
+msgstr "இந்த மேற்கோளை ஆசிரியர் அங்கீகரிக்கக் காத்திருக்கிறது."
+
+msgid "The quoted post isn't available."
+msgstr "மேற்கோள் காட்டப்பட்ட இடுகை கிடைக்கவில்லை."

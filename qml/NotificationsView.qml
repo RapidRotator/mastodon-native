@@ -93,7 +93,10 @@ Item {
                 Icon {
                     width: units.gu(3)
                     height: units.gu(3)
-                    name: model.iconName
+                    // Suru has no quote icon: the app brings its own
+                    source: model.iconName === "quote"
+                            ? Qt.resolvedUrl("../assets/quote.svg")
+                            : "image://theme/" + model.iconName
                     color: model.iconColor
                     anchors.top: parent.top
                 }
@@ -238,7 +241,9 @@ Item {
                   : Fmt.escapeText(i18n.tr("Someone"));
         var preview = "";
         if (n.status && n.status.content) {
-            preview = Fmt.emojify(Fmt.escapeText(stripHtml(n.status.content)),
+            preview = Fmt.emojify(Fmt.escapeText(stripHtml(
+                                      n.status.quote ? Fmt.stripQuoteFallback(n.status.content)
+                                                     : n.status.content)),
                                   n.status.emojis, Math.round(units.gu(2)));
         }
         switch (n.type) {
@@ -257,6 +262,14 @@ Item {
         case "mention":
             return { "icon": "mail-reply", "color": "#19B6EE",
                      "text": i18n.tr("%1 mentioned you").arg(who),
+                     "preview": preview };
+        case "quote":
+            return { "icon": "quote", "color": "#19B6EE",
+                     "text": i18n.tr("%1 quoted your toot").arg(who),
+                     "preview": preview };
+        case "quoted_update":
+            return { "icon": "edit", "color": "#19B6EE",
+                     "text": i18n.tr("%1 edited a post you quoted").arg(who),
                      "preview": preview };
         case "poll":
             return { "icon": "view-list-symbolic", "color": "#762572",

@@ -332,3 +332,24 @@ msgstr "Nie udało się odczytać kodu autoryzacji. Spróbuj ponownie."
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "Niektóre pliki nie są obsługiwanymi obrazami (JPG, PNG, GIF lub WebP) i zostały pominięte."
+
+msgid "Quote post"
+msgstr "Cytuj wpis"
+
+msgid "%1 quoted your toot"
+msgstr "%1 zacytował(a) Twój wpis"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1 edytował(a) cytowany przez Ciebie wpis"
+
+msgid "Only followers can quote this post."
+msgstr "Tylko obserwujący mogą cytować ten wpis."
+
+msgid "You can't quote this post."
+msgstr "Nie możesz zacytować tego wpisu."
+
+msgid "Waiting for the author to approve this quote."
+msgstr "Oczekiwanie na zatwierdzenie cytatu przez autora."
+
+msgid "The quoted post isn't available."
+msgstr "Cytowany wpis jest niedostępny."

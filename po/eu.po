@@ -332,3 +332,24 @@ msgstr "Ezin izan da baimen-kodea irakurri. Saiatu berriro."
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "Fitxategi batzuk ez dira irudi bateragarriak (JPG, PNG, GIF edo WebP) eta baztertu egin dira."
+
+msgid "Quote post"
+msgstr "Aipatu bidalketa"
+
+msgid "%1 quoted your toot"
+msgstr "%1(e)k zure bidalketa aipatu du"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1(e)k zuk aipatutako bidalketa bat editatu du"
+
+msgid "Only followers can quote this post."
+msgstr "Jarraitzaileek bakarrik aipa dezakete bidalketa hau."
+
+msgid "You can't quote this post."
+msgstr "Ezin duzu bidalketa hau aipatu."
+
+msgid "Waiting for the author to approve this quote."
+msgstr "Egileak aipu hau onartzeko zain."
+
+msgid "The quoted post isn't available."
+msgstr "Aipatutako bidalketa ez dago eskuragarri."

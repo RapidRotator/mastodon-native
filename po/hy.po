@@ -332,3 +332,24 @@ msgstr "Չհաջողվեց կարդալ թույլտվության կոդը։ Փ
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "Որոշ ֆայլեր աջակցվող պատկերներ չեն (JPG, PNG, GIF կամ WebP) և բաց են թողնվել։"
+
+msgid "Quote post"
+msgstr "Մեջբերել գրառումը"
+
+msgid "%1 quoted your toot"
+msgstr "%1-ը մեջբերեց ձեր գրառումը"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1-ը խմբագրեց ձեր մեջբերած գրառումը"
+
+msgid "Only followers can quote this post."
+msgstr "Միայն հետևորդները կարող են մեջբերել այս գրառումը։"
+
+msgid "You can't quote this post."
+msgstr "Դուք չեք կարող մեջբերել այս գրառումը։"
+
+msgid "Waiting for the author to approve this quote."
+msgstr "Սպասվում է հեղինակի հաստատմանը այս մեջբերման համար։"
+
+msgid "The quoted post isn't available."
+msgstr "Մեջբերված գրառումը հասանելի չէ։"

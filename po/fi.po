@@ -332,3 +332,24 @@ msgstr "Valtuutuskoodia ei voitu lukea. Yritä uudelleen."
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "Jotkin tiedostot eivät ole tuettuja kuvia (JPG, PNG, GIF tai WebP), ja ne ohitettiin."
+
+msgid "Quote post"
+msgstr "Lainaa julkaisua"
+
+msgid "%1 quoted your toot"
+msgstr "%1 lainasi julkaisuasi"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1 muokkasi lainaamaasi julkaisua"
+
+msgid "Only followers can quote this post."
+msgstr "Vain seuraajat voivat lainata tätä julkaisua."
+
+msgid "You can't quote this post."
+msgstr "Et voi lainata tätä julkaisua."
+
+msgid "Waiting for the author to approve this quote."
+msgstr "Odotetaan, että tekijä hyväksyy lainauksen."
+
+msgid "The quoted post isn't available."
+msgstr "Lainattu julkaisu ei ole saatavilla."

@@ -332,3 +332,24 @@ msgstr "Nije moguće pročitati autorizacijski kôd. Pokušaj ponovno."
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "Neke datoteke nisu podržane slike (JPG, PNG, GIF ili WebP) pa su preskočene."
+
+msgid "Quote post"
+msgstr "Citiraj objavu"
+
+msgid "%1 quoted your toot"
+msgstr "%1 je citirao/la vašu objavu"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1 je uredio/la objavu koju ste citirali"
+
+msgid "Only followers can quote this post."
+msgstr "Samo pratitelji mogu citirati ovu objavu."
+
+msgid "You can't quote this post."
+msgstr "Ne možete citirati ovu objavu."
+
+msgid "Waiting for the author to approve this quote."
+msgstr "Čeka se da autor odobri ovaj citat."
+
+msgid "The quoted post isn't available."
+msgstr "Citirana objava nije dostupna."

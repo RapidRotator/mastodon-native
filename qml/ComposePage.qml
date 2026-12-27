@@ -1,6 +1,7 @@
 /*
  * Toot compose page.
- * Used for both new toots and replies (if replyToId is passed).
+ * Used for new toots, replies (if replyToId is passed) and quotes (if
+ * quotedId is passed).
  * Lets you attach up to 4 images picked via Content Hub, each with
  * its description (alt text), choose the visibility and who can
  * quote, and add a content warning (CW).
@@ -17,6 +18,13 @@ Page {
     property string replyToUser: ""
     // Visibility of the toot being replied to (the reply inherits it)
     property string replyVisibility: ""
+
+    // If set, this toot quotes another one. Mastodon doesn't allow
+    // attachments in quotes.
+    property string quotedId: ""
+    property string quotedVisibility: ""
+    property string quotedJson: ""     // for the preview, see QuotedToot
+    readonly property bool quoting: quotedId !== ""
 
     // Visibility: public | unlisted | private | direct. Defaults to
     // the one configured in the user's Mastodon account.
@@ -64,7 +72,8 @@ Page {
                ? i18n.tr("Edit post")
                : (composePage.replyToId !== ""
                   ? i18n.tr("Reply")
-                  : i18n.tr("New toot"))
+                  : (composePage.quoting ? i18n.tr("Quote post")
+                                         : i18n.tr("New toot")))
         trailingActionBar.actions: [
             Action {
                 iconName: composePage.editing ? "ok" : "send"
@@ -93,7 +102,7 @@ Page {
                 iconName: "insert-image"
                 text: i18n.tr("Add image")
                 // When editing, attachments are kept; no new ones are added
-                visible: !composePage.editing
+                visible: !composePage.editing && !composePage.quoting
                 enabled: composePage.images.length < composePage.maxImages
                          && !composePage.publishing
                          && !composePage.staging
@@ -135,7 +144,15 @@ Page {
                 && order.indexOf(replyVisibility) < order.indexOf(mine)) {
             return replyVisibility;
         }
+        if (visibilityChoices().indexOf(mine) === -1) return "private";
         return mine;
+    }
+
+    // A followers-only toot can only be quoted for followers or privately
+    function visibilityChoices() {
+        return quotedVisibility === "private"
+               ? ["private", "direct"]
+               : ["public", "unlisted", "private", "direct"];
     }
 
     function defaultQuotePolicy() {
@@ -167,7 +184,7 @@ Page {
     // Visibility and quote menu (same menu as the toots' ⋮)
     function openVisibilityMenu(caller) {
         var e = [{ "header": true, "text": i18n.tr("Visibility") }];
-        ["public", "unlisted", "private", "direct"].forEach(function (v) {
+        visibilityChoices().forEach(function (v) {
             e.push({ "icon": visibilityIcon(v), "text": visibilityLabel(v),
                      "checked": composePage.tootVisibility === v,
                      "action": function () { composePage.tootVisibility = v; } });
@@ -348,7 +365,8 @@ Page {
             {
                 "spoiler_text": composePage.cwEnabled ? cwField.text : "",
                 "quote_policy": composePage.quotable ? composePage.quotePolicy : "",
-                "descriptions": descs
+                "descriptions": descs,
+                "quoted_status_id": composePage.quotedId
             }
         ]);
     }
@@ -538,6 +556,13 @@ Page {
                        : theme.palette.normal.backgroundSecondaryText
             }
 
+            // The toot being quoted
+            QuotedToot {
+                width: parent.width
+                compact: true
+                quoteJson: composePage.quotedJson
+            }
+
             // Thumbnails of the attached images
             Grid {
                 id: thumbs
@@ -637,6 +662,7 @@ Page {
                 width: parent.width
                 visible: composePage.images.length < composePage.maxImages
                          && !composePage.publishing && !composePage.editing
+                         && !composePage.quoting
                 enabled: !composePage.staging
                 text: composePage.images.length === 0
                       ? i18n.tr("Add image")

@@ -81,6 +81,13 @@ function plainName(name, emojis) {
     return out.replace(/\s+/g, " ").trim() || (name || "");
 }
 
+// Toots with a quote start with a "RE: <link>" paragraph, meant for apps that
+// can't show quotes. Drop it when the quoted toot itself is displayed.
+function stripQuoteFallback(html) {
+    return (html || "").replace(
+        /<p[^>]*class="[^"]*quote-inline[^"]*"[^>]*>[\s\S]*?<\/p>/gi, "");
+}
+
 function processContent(html, emojis, size) {
     if (!html) return "";
     var out = html;

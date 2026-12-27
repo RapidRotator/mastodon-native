@@ -125,6 +125,9 @@ Item {
     function toModelItem(t) {
         var status = t.reblog ? t.reblog : t;
         var media = extractMedia(status.media_attachments);
+        // The quoted toot is shown below, so its fallback link isn't needed
+        var html = status.quote ? Fmt.stripQuoteFallback(status.content)
+                                : (status.content || "");
         var ids = [];
         var atts = status.media_attachments || [];
         for (var k = 0; k < atts.length; k++) ids.push("" + atts[k].id);
@@ -137,8 +140,8 @@ Item {
             "username": "@" + status.account.acct,
             "avatarUrl": status.account.avatar_static || status.account.avatar || "",
             "contentText": "",
-            "contentHtml": status.content || "",
-            "richText": Fmt.processContent(status.content, status.emojis, emojiPx),
+            "contentHtml": html,
+            "richText": Fmt.processContent(html, status.emojis, emojiPx),
             // So emojis can also be applied to the translation
             "emojisJson": JSON.stringify(status.emojis || []),
             "createdAt": formatDate(status.created_at),
@@ -154,6 +157,8 @@ Item {
             "muted": status.muted || false,
             "mediaIds": ids.join("|"),
             "quotePolicy": quotePolicyOf(status),
+            "quotePermission": quotePermissionOf(status),
+            "quoteJson": quoteJsonOf(status.quote),
             "mediaUrls": media.urls,
             "mediaFull": media.full,
             "mediaCount": media.count,
@@ -185,6 +190,70 @@ Item {
         if (auto.indexOf("public") !== -1) return "public";
         if (auto.indexOf("followers") !== -1) return "followers";
         return "nobody";
+    }
+
+    // Whether the user can quote the toot; see TootDelegate.quotePermission
+    function quotePermissionOf(status) {
+        var qa = status.quote_approval;
+        if (!qa) return "";
+        // Private mentions can't be quoted, not even your own
+        if (status.visibility === "direct") return "denied";
+        if (qa.current_user === "automatic" || qa.current_user === "manual")
+            return "allowed";
+        var who = (qa.automatic || []).concat(qa.manual || []);
+        return who.indexOf("followers") !== -1 ? "followers" : "denied";
+    }
+
+    // Data QuotedToot needs, from the API's Quote entity
+    function quoteJsonOf(quote) {
+        if (!quote) return "";
+        var q = quote.quoted_status;
+        if (quote.state !== "accepted" || !q) {
+            return JSON.stringify({
+                "state": quote.state === "pending" ? "pending" : "unavailable" });
+        }
+        var media = extractMedia(q.media_attachments);
+        return JSON.stringify({
+            "state": "accepted",
+            "statusId": "" + q.id,
+            "accountId": "" + q.account.id,
+            "displayName": Fmt.richName(q.account.display_name || q.account.username,
+                                        q.account.emojis, emojiPx),
+            "username": "@" + q.account.acct,
+            "avatarUrl": q.account.avatar_static || q.account.avatar || "",
+            // If it quotes another toot in turn, its fallback link stays:
+            // only one level is displayed
+            "richText": Fmt.processContent(q.content, q.emojis, emojiPx),
+            "createdAt": formatDate(q.created_at),
+            "mediaUrls": media.urls,
+            "mediaFull": media.full,
+            "mediaVideos": media.videos
+        });
+    }
+
+    // Opens the compose page to quote entry i, or explains why it can't be
+    function quoteToot(i) {
+        var m = tootModel.get(i);
+        if (m.quotePermission === "followers") {
+            root.infoOccurred(i18n.tr("Only followers can quote this post."));
+            return;
+        }
+        if (m.quotePermission !== "allowed") {
+            root.infoOccurred(i18n.tr("You can't quote this post."));
+            return;
+        }
+        pageStack.push(Qt.resolvedUrl("ComposePage.qml"), {
+            "quotedId": m.statusId,
+            "quotedVisibility": m.visibility,
+            "quotedJson": JSON.stringify({
+                "state": "accepted", "statusId": m.statusId,
+                "accountId": m.accountId, "displayName": m.displayName,
+                "username": m.username, "avatarUrl": m.avatarUrl,
+                "richText": m.richText, "createdAt": m.createdAt,
+                "mediaUrls": m.mediaUrls, "mediaFull": m.mediaFull,
+                "mediaVideos": m.mediaVideos
+            })
+        });
     }
 
     // Copy of a toot's data for the menu (ListModel objects
@@ -430,6 +499,8 @@ Item {
             mediaCount: model.mediaCount
             mediaTypes: model.mediaTypes
             mediaVideos: model.mediaVideos
+            quoteJson: model.quoteJson
+            quotePermission: model.quotePermission
             language: model.language
             visibility: model.visibility
             translatedHtml: model.translatedHtml
@@ -460,6 +531,7 @@ Item {
             onLinkClicked: timelineView.handleLink(url)
             onAuthorTapped: pageStack.push(Qt.resolvedUrl("AccountPage.qml"),
                 { "accountId": accountId })
+            onQuoteRequested: timelineView.quoteToot(index)
             onReplyRequested: pageStack.push(Qt.resolvedUrl("ComposePage.qml"),
                 { "replyToId": statusId, "replyToUser": username,
                   "replyVisibility": model.visibility })
@@ -730,6 +802,7 @@ Item {
                     tootModel.setProperty(i, "pinned", s.pinned || false);
                     tootModel.setProperty(i, "muted", s.muted || false);
                     tootModel.setProperty(i, "quotePolicy", quotePolicyOf(s));
+                    tootModel.setProperty(i, "quotePermission", quotePermissionOf(s));
                 }
             }
         }
@@ -745,7 +818,11 @@ Item {
 
         onTootDeleted: {
             for (var i = tootModel.count - 1; i >= 0; i--) {
-                if (tootModel.get(i).statusId === statusId) tootModel.remove(i);
+                var m = tootModel.get(i);
+                if (m.statusId === statusId) tootModel.remove(i);
+                else if (m.quoteJson !== "" && JSON.parse(m.quoteJson).statusId === statusId)
+                    tootModel.setProperty(i, "quoteJson",
+                                          JSON.stringify({ "state": "unavailable" }));
             }
             if (tootModel.count === 0) emptyLabel.visible = true;
         }
@@ -754,7 +831,7 @@ Item {
             var nuevo = timelineView.toModelItem(status);
             var campos = ["contentHtml", "richText", "language", "mediaUrls",
                           "mediaFull", "mediaCount", "mediaTypes", "mediaVideos",
-                          "mediaIds"];
+                          "mediaIds", "quoteJson"];
             for (var i = 0; i < tootModel.count; i++) {
                 if (tootModel.get(i).statusId !== nuevo.statusId) continue;
                 for (var c = 0; c < campos.length; c++) {
@@ -773,7 +850,10 @@ Item {
                     try { emojis = JSON.parse(tootModel.get(i).emojisJson || "[]"); }
                     catch (e) { emojis = []; }
                     tootModel.setProperty(i, "translatedHtml",
-                        Fmt.processContent(html, emojis, timelineView.emojiPx));
+                        Fmt.processContent(
+                            tootModel.get(i).quoteJson !== "" ? Fmt.stripQuoteFallback(html)
+                                                              : html,
+                            emojis, timelineView.emojiPx));
                     tootModel.setProperty(i, "translatedFrom", fromLang);
                     tootModel.setProperty(i, "translatedProvider", provider);
                     tootModel.setProperty(i, "translating", false);

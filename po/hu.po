@@ -332,3 +332,24 @@ msgstr "Nem sikerült beolvasni az engedélyezési kódot. Próbáld újra."
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "Néhány fájl nem támogatott kép (JPG, PNG, GIF vagy WebP), ezért kimaradt."
+
+msgid "Quote post"
+msgstr "Bejegyzés idézése"
+
+msgid "%1 quoted your toot"
+msgstr "%1 idézte a bejegyzésedet"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1 szerkesztett egy általad idézett bejegyzést"
+
+msgid "Only followers can quote this post."
+msgstr "Csak a követők idézhetik ezt a bejegyzést."
+
+msgid "You can't quote this post."
+msgstr "Ezt a bejegyzést nem idézheted."
+
+msgid "Waiting for the author to approve this quote."
+msgstr "Várakozás arra, hogy a szerző jóváhagyja az idézést."
+
+msgid "The quoted post isn't available."
+msgstr "Az idézett bejegyzés nem érhető el."

@@ -11,11 +11,12 @@ Unlike WebView-based clients, this app talks directly to the **Mastodon REST API
 - Opens where you left off (per account): missed posts are above, and load in batches as you scroll up, so you can read them in order. Tap Home again to jump to the newest posts
 - Posting toots and replies
 - Favourites and boosts
+- Quote posts (Mastodon 4.5+)
 - Search for people, hashtags and toots
 - View profiles and hashtag timelines
 - Images with a full-screen viewer (zoom)
 - Video and GIF playback
-- Notifications (favourites, boosts, mentions, followers)
+- Notifications (favourites, boosts, quotes, mentions, followers)
 - Clickable links, hashtags and mentions
 - Session persists across restarts
 - Multiple accounts on the same or different servers

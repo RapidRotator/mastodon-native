@@ -680,6 +680,7 @@ def post_toot(text, visibility="public", in_reply_to_id=None, image_paths=None,
       spoiler_text  content warning (CW)
       quote_policy  public | followers | nobody — who may quote it
       descriptions  list of alt texts, one per image
+      quoted_status_id  toot to quote
     Emits 'toot_posted' with the created status, or 'error'.
 
     Images are uploaded first (emitting 'upload_progress'); if there is no
@@ -691,6 +692,7 @@ def post_toot(text, visibility="public", in_reply_to_id=None, image_paths=None,
         opts = options if isinstance(options, dict) else {}
         spoiler = (opts.get("spoiler_text") or "").strip()
         quote_policy = opts.get("quote_policy") or ""
+        quoted_status_id = opts.get("quoted_status_id") or None
         descriptions = list(opts.get("descriptions") or [])
         image_paths_ok = [p for p in (image_paths or []) if p][:4]
         if (not text or not text.strip()) and not image_paths_ok:
@@ -723,6 +725,7 @@ def post_toot(text, visibility="public", in_reply_to_id=None, image_paths=None,
             media_ids=media_ids,
             spoiler_text=spoiler,
             quote_policy=quote_policy,
+            quoted_status_id=quoted_status_id,
         )
         if "error" in result:
             if _is_network_error(result["error"]):
@@ -733,6 +736,7 @@ def post_toot(text, visibility="public", in_reply_to_id=None, image_paths=None,
                     "media_ids": media_ids,
                     "spoiler_text": spoiler,
                     "quote_policy": quote_policy,
+                    "quoted_status_id": quoted_status_id,
                 })
                 discard_images(image_paths_ok)
                 pyotherside.send("queued", "post", store.queue_size())
@@ -1186,7 +1190,8 @@ def _replay_action(action, p):
                                visibility=p.get("visibility", "public"),
                                in_reply_to_id=p.get("in_reply_to_id"),
                                spoiler_text=p.get("spoiler_text", ""),
-                               quote_policy=p.get("quote_policy", ""))
+                               quote_policy=p.get("quote_policy", ""),
+                               quoted_status_id=p.get("quoted_status_id"))
     if action == "favourite":
         return api.favourite_status(inst, tok, p.get("status_id"))
     if action == "unfavourite":
@@ -1208,6 +1213,16 @@ def _replay_action(action, p):
 _media_queue = []
 
 
+def _shown_statuses(toots):
+    """Every status displayed for these toots: boosted ones and quoted ones."""
+    for t in toots:
+        status = t.get("reblog") or t
+        yield status
+        quoted = (status.get("quote") or {}).get("quoted_status")
+        if quoted:
+            yield quoted
+
+
 def _collect_media_urls(toots):
     """
     Extract the URLs worth caching from a list of toots:
@@ -1224,8 +1239,7 @@ def _collect_media_urls(toots):
             seen.add(u)
             (tier if tier is not None else small).append((u, is_video))
 
-    for t in toots:
-        status = t.get("reblog") or t
+    for status in _shown_statuses(toots):
         account = status.get("account") or {}
         add(account.get("avatar_static") or account.get("avatar"), False)
         for m in status.get("media_attachments") or []:
@@ -1246,8 +1260,7 @@ def _localize_media(toots):
     have cached. That way the offline timeline shows saved avatars, images
     and videos instead of blanks.
     """
-    for t in toots:
-        status = t.get("reblog") or t
+    for status in _shown_statuses(toots):
         account = status.get("account") or {}
         for key in ("avatar_static", "avatar"):
             local = store.media_local_url(account.get(key))

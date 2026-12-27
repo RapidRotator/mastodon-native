@@ -332,3 +332,24 @@ msgstr "No est istadu possìbile lèghere su còdighe de autorizatzione. Torra a
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "Unos cantos archìvios no sunt immàgines cumpatìbiles (JPG, PNG, GIF o WebP) e sunt istados omìtidos."
+
+msgid "Quote post"
+msgstr "Tzita sa publicatzione"
+
+msgid "%1 quoted your toot"
+msgstr "%1 at tzitadu sa publicatzione tua"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1 at modificadu una publicatzione chi as tzitadu"
+
+msgid "Only followers can quote this post."
+msgstr "Isceti is sighidores podent tzitare custa publicatzione."
+
+msgid "You can't quote this post."
+msgstr "Non podes tzitare custa publicatzione."
+
+msgid "Waiting for the author to approve this quote."
+msgstr "Isetende chi s'autore aproet custa tzitatzione."
+
+msgid "The quoted post isn't available."
+msgstr "Sa publicatzione tzitada no est a disponimentu."

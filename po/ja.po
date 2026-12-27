@@ -332,3 +332,24 @@ msgstr "認証コードを読み取れませんでした。もう一度お試し
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "一部のファイルは対応している画像形式（JPG、PNG、GIF、WebP）ではないため、スキップされました。"
+
+msgid "Quote post"
+msgstr "投稿を引用"
+
+msgid "%1 quoted your toot"
+msgstr "%1さんがあなたの投稿を引用しました"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1さんがあなたの引用した投稿を編集しました"
+
+msgid "Only followers can quote this post."
+msgstr "この投稿を引用できるのはフォロワーのみです。"
+
+msgid "You can't quote this post."
+msgstr "この投稿は引用できません。"
+
+msgid "Waiting for the author to approve this quote."
+msgstr "投稿者による引用の承認を待っています。"
+
+msgid "The quoted post isn't available."
+msgstr "引用された投稿は表示できません。"

@@ -332,3 +332,24 @@ msgstr "Ne eblis legi la rajtigan kodon. Bonvolu reprovi."
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "Kelkaj dosieroj ne estas subtenataj bildoj (JPG, PNG, GIF aŭ WebP) kaj estis preterlasitaj."
+
+msgid "Quote post"
+msgstr "Citi afiŝon"
+
+msgid "%1 quoted your toot"
+msgstr "%1 citis vian afiŝon"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1 redaktis afiŝon, kiun vi citis"
+
+msgid "Only followers can quote this post."
+msgstr "Nur sekvantoj povas citi ĉi tiun afiŝon."
+
+msgid "You can't quote this post."
+msgstr "Vi ne povas citi ĉi tiun afiŝon."
+
+msgid "Waiting for the author to approve this quote."
+msgstr "Atendante, ke la aŭtoro aprobu ĉi tiun citaĵon."
+
+msgid "The quoted post isn't available."
+msgstr "La citita afiŝo ne disponeblas."

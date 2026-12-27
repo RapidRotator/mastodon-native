@@ -193,7 +193,7 @@ VISIBILITIES = ("public", "unlisted", "private", "direct")
 
 def post_status(instance, access_token, text, visibility="public",
                 in_reply_to_id=None, media_ids=None, spoiler_text="",
-                quote_policy=""):
+                quote_policy="", quoted_status_id=None):
     """
     Publishes a new toot (or a reply if in_reply_to_id is given).
     visibility: public | unlisted | private | direct
@@ -201,6 +201,8 @@ def post_status(instance, access_token, text, visibility="public",
     spoiler_text: content warning (CW); empty = no warning.
     quote_policy: public | followers | nobody (Mastodon 4.5+). Only sent for
     public or unlisted toots; older servers ignore it.
+    quoted_status_id: toot to quote (Mastodon 4.5+). The server rejects it
+    together with attachments, or if its author doesn't allow quotes.
     Returns the created status, or {"error": ...}.
     """
     if visibility not in VISIBILITIES:
@@ -219,6 +221,8 @@ def post_status(instance, access_token, text, visibility="public",
         data.append(("quote_approval_policy", quote_policy))
     if in_reply_to_id:
         data.append(("in_reply_to_id", in_reply_to_id))
+    if quoted_status_id:
+        data.append(("quoted_status_id", quoted_status_id))
     for mid in media_ids or []:
         data.append(("media_ids[]", str(mid)))
     status, body = _request("POST", url, data=data, headers=headers)

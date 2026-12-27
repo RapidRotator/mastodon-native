@@ -332,3 +332,24 @@ msgstr "No s'ha pogut llegir el codi d'autorització. Torna-ho a provar."
 
 msgid "Some files aren't supported images (JPG, PNG, GIF or WebP) and were skipped."
 msgstr "Alguns fitxers no són imatges compatibles (JPG, PNG, GIF o WebP) i s'han omès."
+
+msgid "Quote post"
+msgstr "Cita la publicació"
+
+msgid "%1 quoted your toot"
+msgstr "%1 ha citat la teva publicació"
+
+msgid "%1 edited a post you quoted"
+msgstr "%1 ha editat una publicació que has citat"
+
+msgid "Only followers can quote this post."
+msgstr "Només els seguidors poden citar aquesta publicació."
+
+msgid "You can't quote this post."
+msgstr "No pots citar aquesta publicació."
+
+msgid "Waiting for the author to approve this quote."
+msgstr "S'està esperant que l'autor aprovi aquesta cita."
+
+msgid "The quoted post isn't available."
+msgstr "La publicació citada no està disponible."

@@ -30,6 +30,12 @@ Item {
     property string mediaTypes: ""
     property string mediaVideos: ""
 
+    // Quoted toot ("" if none); see QuotedToot
+    property string quoteJson: ""
+    // Whether the user can quote this toot: "allowed", "followers" (only the
+    // author's followers can), "denied", or "" if the server has no quotes
+    property string quotePermission: ""
+
     // Translation
     property string language: ""        // declared language of the toot (ISO 639-1)
     property string visibility: "public"
@@ -52,6 +58,7 @@ Item {
     signal favouriteToggled(string statusId, bool current)
     signal reblogToggled(string statusId, bool current)
     signal replyRequested(string statusId, string username)
+    signal quoteRequested(string statusId)
     signal imageTapped(string imageUrl)
     signal videoTapped(string videoUrl)
     signal linkClicked(string url)
@@ -365,6 +372,16 @@ Item {
             }
         }
 
+        // Quoted toot
+        QuotedToot {
+            width: parent.width
+            quoteJson: tootItem.quoteJson
+            onImageTapped: tootItem.imageTapped(imageUrl)
+            onVideoTapped: tootItem.videoTapped(videoUrl)
+            onLinkClicked: tootItem.linkClicked(url)
+            onAuthorTapped: tootItem.authorTapped(accountId)
+        }
+
         // Date
         Label {
             text: tootItem.createdAt
@@ -372,7 +389,7 @@ Item {
             color: theme.palette.normal.backgroundSecondaryText
         }
 
-        // Action bar: reply | boost | favourite
+        // Action bar: reply | boost | quote | favourite
         Row {
             spacing: units.gu(2)
 
@@ -416,6 +433,22 @@ Item {
                     }
                 }
                 onClicked: tootItem.reblogToggled(tootItem.statusId, tootItem.reblogged)
+            }
+
+            // Quote (dimmed if not allowed; tapping then explains why)
+            AbstractButton {
+                visible: tootItem.quotePermission !== ""
+                width: units.gu(6)
+                height: units.gu(6)
+                Icon {
+                    source: Qt.resolvedUrl("../assets/quote.svg")
+                    width: units.gu(2.5)
+                    height: units.gu(2.5)
+                    anchors.centerIn: parent
+                    opacity: tootItem.quotePermission === "allowed" ? 1 : 0.35
+                    color: theme.palette.normal.backgroundSecondaryText
+                }
+                onClicked: tootItem.quoteRequested(tootItem.statusId)
             }
 
             // Favourite

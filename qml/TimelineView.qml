@@ -525,7 +525,7 @@ Item {
             onFavouriteToggled: root.callPython("toggle_favourite", [statusId, current])
             onReblogToggled: root.callPython("toggle_reblog", [statusId, current])
             onImageTapped: pageStack.push(Qt.resolvedUrl("ImageViewer.qml"),
-                { "imageUrl": imageUrl })
+                { "imageUrls": imageUrls, "startIndex": imageIndex })
             onVideoTapped: pageStack.push(Qt.resolvedUrl("VideoViewer.qml"),
                 { "videoUrl": videoUrl })
             onLinkClicked: timelineView.handleLink(url)

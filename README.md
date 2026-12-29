@@ -14,7 +14,7 @@ Unlike WebView-based clients, this app talks directly to the **Mastodon REST API
 - Quote posts (Mastodon 4.5+)
 - Search for people, hashtags and toots
 - View profiles and hashtag timelines
-- Images with a full-screen viewer (zoom)
+- Images with a full-screen viewer (zoom, swipe between the images of a post)
 - Video and GIF playback
 - Notifications (favourites, boosts, quotes, mentions, followers)
 - Clickable links, hashtags and mentions

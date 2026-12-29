@@ -5,6 +5,7 @@
  */
 import QtQuick 2.7
 import Ubuntu.Components 1.3
+import "TootFormat.js" as Fmt
 
 Item {
     id: tootItem
@@ -59,7 +60,8 @@ Item {
     signal reblogToggled(string statusId, bool current)
     signal replyRequested(string statusId, string username)
     signal quoteRequested(string statusId)
-    signal imageTapped(string imageUrl)
+    // All images of the post, and which of them was tapped
+    signal imageTapped(var imageUrls, int imageIndex)
     signal videoTapped(string videoUrl)
     signal linkClicked(string url)
     signal authorTapped(string accountId)
@@ -364,7 +366,10 @@ Item {
                             if (mediaShape.isVideo && mediaShape.videoUrl !== "") {
                                 tootItem.videoTapped(mediaShape.videoUrl);
                             } else {
-                                tootItem.imageTapped(mediaShape.fullUrl);
+                                var gallery = Fmt.imageGallery(
+                                    tootItem.mediaUrls, tootItem.mediaFull,
+                                    tootItem.mediaVideos, index);
+                                tootItem.imageTapped(gallery.urls, gallery.index);
                             }
                         }
                     }
@@ -376,7 +381,7 @@ Item {
         QuotedToot {
             width: parent.width
             quoteJson: tootItem.quoteJson
-            onImageTapped: tootItem.imageTapped(imageUrl)
+            onImageTapped: tootItem.imageTapped(imageUrls, imageIndex)
             onVideoTapped: tootItem.videoTapped(videoUrl)
             onLinkClicked: tootItem.linkClicked(url)
             onAuthorTapped: tootItem.authorTapped(accountId)

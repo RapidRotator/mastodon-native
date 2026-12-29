@@ -8,6 +8,7 @@
  */
 import QtQuick 2.7
 import Ubuntu.Components 1.3
+import "TootFormat.js" as Fmt
 
 Rectangle {
     id: card
@@ -21,7 +22,8 @@ Rectangle {
     readonly property var thumbs: available && quote.mediaUrls !== ""
                                   ? quote.mediaUrls.split("|") : []
 
-    signal imageTapped(string imageUrl)
+    // All images of the quoted toot, and which of them was tapped
+    signal imageTapped(var imageUrls, int imageIndex)
     signal videoTapped(string videoUrl)
     signal linkClicked(string url)
     signal authorTapped(string accountId)
@@ -131,7 +133,6 @@ Rectangle {
                 delegate: UbuntuShape {
                     id: thumb
                     readonly property string videoUrl: card.quote.mediaVideos.split("|")[index] || ""
-                    readonly property string fullUrl: card.quote.mediaFull.split("|")[index] || modelData
 
                     width: (mediaRow.width - mediaRow.spacing * (card.thumbs.length - 1))
                            / card.thumbs.length
@@ -168,8 +169,14 @@ Rectangle {
                         anchors.fill: parent
                         enabled: !card.compact
                         onClicked: {
-                            if (thumb.videoUrl !== "") card.videoTapped(thumb.videoUrl);
-                            else card.imageTapped(thumb.fullUrl);
+                            if (thumb.videoUrl !== "") {
+                                card.videoTapped(thumb.videoUrl);
+                            } else {
+                                var gallery = Fmt.imageGallery(
+                                    card.quote.mediaUrls, card.quote.mediaFull,
+                                    card.quote.mediaVideos, index);
+                                card.imageTapped(gallery.urls, gallery.index);
+                            }
                         }
                     }
                 }

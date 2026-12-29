@@ -143,3 +143,22 @@ function stripHtml(html) {
     text = text.replace(/&nbsp;/g, " ");
     return decodeEntities(text).trim();
 }
+
+/*
+ * The images ImageViewer can swipe through for a post, and the position of
+ * the tapped attachment among them. Takes the "|"-separated lists built by
+ * TimelineView.extractMedia(). Videos are left out: they have their own viewer.
+ */
+function imageGallery(mediaUrls, mediaFull, mediaVideos, tapped) {
+    var thumbs = mediaUrls.split("|");
+    var full = mediaFull.split("|");
+    var videos = mediaVideos.split("|");
+    var urls = [];
+    var position = 0;
+    for (var i = 0; i < thumbs.length; i++) {
+        if (videos[i]) continue;
+        if (i === tapped) position = urls.length;
+        urls.push(full[i] || thumbs[i]);
+    }
+    return { "urls": urls, "index": position };
+}
